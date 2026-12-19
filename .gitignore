@@ -1,0 +1,14 @@
+# 构建产物与临时文件
+build/
+*.zip
+*.obj
+*.pdb
+*.ilk
+*.log
+
+# 编辑器
+.vs/
+.idea/
+*.user
+Thumbs.db
+desktop.ini

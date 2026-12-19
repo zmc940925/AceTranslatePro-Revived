@@ -1,0 +1,11 @@
+LIBRARY llama
+EXPORTS
+    ?llama_get_ctx_other@@YAPEAUllama_context@@PEAU1@@Z=llama_get_ctx_other
+    ?llama_get_embeddings_layer_inp@@YAPEAMPEAUllama_context@@I@Z=ac_alias_get_embeddings_layer_inp
+    ?llama_set_embeddings_layer_inp@@YAXPEAUllama_context@@I_N@Z=ac_alias_set_embeddings_layer_inp
+    ?llama_get_embeddings_nextn@@YAPEAMPEAUllama_context@@@Z=ac_alias_get_embeddings_nextn
+    ?llama_get_embeddings_nextn_ith@@YAPEAMPEAUllama_context@@H@Z=ac_alias_get_embeddings_nextn_ith
+    ?llama_set_embeddings_nextn@@YAXPEAUllama_context@@_N1@Z=ac_alias_set_embeddings_nextn
+    ?llama_set_nextn_layer_offset@@YAXPEAUllama_context@@H@Z=ac_alias_set_nextn_layer_offset
+    ?llama_model_target_layer_ids@@YAPEBHPEBUllama_model@@@Z=ac_alias_model_target_layer_ids
+    ?llama_model_target_layer_ids_n@@YAIPEBUllama_model@@@Z=ac_alias_model_target_layer_ids_n
