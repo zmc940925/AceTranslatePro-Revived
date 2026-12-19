@@ -121,13 +121,59 @@ AceTranslatePro **v1.1.0 GPU 版**的修复改版。
 
 ---
 
-## 五、怎么用
+## 五、下载模型（20 个文件，约 4.4 GB）
+
+原作者的模型仓库只能逐个点网页手动下，而且 `huggingface.co` 在国内基本连不上。这里提供一键脚本和全部直链。
+
+### 5.1 一键下载
+
+```powershell
+.\scripts\download_models.ps1 -TargetDir "D:\FY\AceTranslatePro_v1.1.0_win64_gpu (1)"
+```
+
+脚本行为：
+
+- 自动探测 `huggingface.co`，不通就切到国内镜像 `hf-mirror.com`
+- 用 `curl.exe` 下载，支持**断点续传**（中断后重跑接着下）
+- 每个文件下完按精确字节数校验，不符会明确报出来
+- `-Include translation,VLM` 只下指定部分；`-SkipExisting` 跳过已完整的文件
+
+### 5.2 文件清单
+
+| 目标路径（`models/` 下） | 大小 | 用途 | 直链 |
+|---|---|---|---|
+| `translation/Hy-MT2-1.8B-Q4_K_M.gguf` | 1080.6 MB | 翻译引擎（核心） | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/translation/Hy-MT2-1.8B-Q4_K_M.gguf) |
+| `summary/qwen2.5-1.5b-instruct-q3_k_m.gguf` | 881.6 MB | 摘要引擎 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/summary/qwen2.5-1.5b-instruct-q3_k_m.gguf) |
+| `VLM/PaddleOCR-VL-1.6-GGUF.gguf` | 892.4 MB | 图片翻译的主模型 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/VLM/PaddleOCR-VL-1.6-GGUF.gguf) |
+| `VLM/PaddleOCR-VL-1.6-GGUF-mmproj.gguf` | 840.9 MB | 同上，多模态投影层 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/VLM/PaddleOCR-VL-1.6-GGUF-mmproj.gguf) |
+| `ASR/model_quant.onnx` | 230.0 MB | 语音识别主模型 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ASR/model_quant.onnx) |
+| `ASR/tokens.json` | 0.3 MB | ASR 词表 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ASR/tokens.json) |
+| `ASR/am.mvn` | 11 KB | ASR 归一化参数，**原作者仓库缺失**，单独从 SenseVoiceSmall 取 | [下载](https://hf-mirror.com/FunAudioLLM/SenseVoiceSmall/resolve/main/am.mvn) |
+| `layout/pp_doclayoutv2.onnx` | 204.1 MB | 版面分析 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/layout/pp_doclayoutv2.onnx) |
+| `orientation/rapid_orientation.onnx` | 6.5 MB | 页面方向校正 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/orientation/rapid_orientation.onnx) |
+| `uvdoc/UVDoc_grid.onnx` | 30.2 MB | 文档去扭曲（拍照/扫描件） | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/uvdoc/UVDoc_grid.onnx) |
+| `ocr/ppocrv6_dict.txt` | 73 KB | OCR 字典（标准） | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/ppocrv6_dict.txt) |
+| `ocr/ppocrv6_tiny_dict.txt` | 27 KB | OCR 字典（tiny 档） | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/ppocrv6_tiny_dict.txt) |
+| `ocr/tiny/det/det.onnx` | 1.7 MB | OCR tiny 检测 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/tiny/det/det.onnx) |
+| `ocr/tiny/rec/rec.onnx` | 4.3 MB | OCR tiny 识别 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/tiny/rec/rec.onnx) |
+| `ocr/tiny/cls/cls.onnx` | 0.6 MB | OCR tiny 方向分类 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/tiny/cls/cls.onnx) |
+| `ocr/small/det/det.onnx` | 9.4 MB | OCR small 检测 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/small/det/det.onnx) |
+| `ocr/small/rec/rec.onnx` | 20.2 MB | OCR small 识别 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/small/rec/rec.onnx) |
+| `ocr/medium/det/det.onnx` | 59.2 MB | OCR medium 检测 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/medium/det/det.onnx) |
+| `ocr/medium/rec/rec.onnx` | 73.0 MB | OCR medium 识别 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/medium/rec/rec.onnx) |
+| `ocr/medium/cls/cls.onnx` | 131 B | OCR medium 方向分类 | [下载](https://hf-mirror.com/tianclll/AceTranslatePro-models/resolve/main/models/ocr/medium/cls/cls.onnx) |
+
+上表全部指向 `hf-mirror.com`。要用官方源，把域名换成 `huggingface.co` 即可（前提是网络能通）。
+
+`config.json` 里的默认组合只用到 `translation`（必装）；`summary`、`VLM`、`ASR`、`ocr`、`layout` 按需安装，缺哪个就在设置里关掉对应引擎。
+
+## 六、怎么用
 
 ### 方式 A：直接使用改造后的程序目录
 
 1. 从原作者处获取 `AceTranslatePro_v1.1.0_win64_gpu` 程序包
 2. 按下表替换 / 新增文件
-3. 补齐模型到 `models\` 对应子目录
+3. 模型按上一节的清单放到 `models\` 对应子目录（或直接跑 `download_models.ps1`）
 4. 双击 `AceTranslatePro.exe`
 
 | 目标位置 | 从哪来 |
@@ -157,7 +203,7 @@ winget install Microsoft.VisualStudio.2022.BuildTools `
 
 ---
 
-## 六、已知限制
+## 七、已知限制
 
 1. **CPU 下限受官方主库约束**：CPU 后端本身能降到 SSE2，但官方 `ggml.dll` 内仍编译有 53 条 AVX2 指令（内部辅助函数，非导出）。2011 年前的机器仍可能崩，与上游 README「需支持 AVX2」的声明一致。要彻底消除需自行用 `-march=x86-64` 重编 ggml 层。
 2. **无 NVIDIA 显卡的电脑**：建议在设置中关闭全部 GPU 开关，避免 onnxruntime 反复尝试初始化 CUDA。实测缺 CUDA 不崩，但无人值守场景下关掉更稳。
@@ -166,7 +212,7 @@ winget install Microsoft.VisualStudio.2022.BuildTools `
 
 ---
 
-## 七、仓库结构
+## 八、仓库结构
 
 ```
 .
@@ -179,7 +225,8 @@ winget install Microsoft.VisualStudio.2022.BuildTools `
 │   ├── ac_abi_compat.cpp          # ABI 兼容层实现：b10290 布局 ↔ b13489
 │   └── ac_abi_compat.def          # 9 个旧 C++ 修饰名的导出别名
 ├── scripts/
-│   └── build_llama_ac.ps1         # 一键重建脚本
+│   ├── download_models.ps1        # 一键下载全部模型（镜像 / 续传 / 字节校验）
+│   └── build_llama_ac.ps1         # 一键重建 llama.dll
 └── prebuilt/
     ├── llama-b13489-abi.dll       # 自编 llama.dll（3.58 MB）
     └── SHA256SUMS.txt
@@ -187,7 +234,7 @@ winget install Microsoft.VisualStudio.2022.BuildTools `
 
 ---
 
-## 八、致谢与声明
+## 九、致谢与声明
 
 - 原程序 [AceTranslatePro](https://github.com/tianclll/Ace-Translate)，作者 tianclll，MIT 许可
 - `llama.cpp` / `ggml` 为 [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) 上游项目，MIT 许可
