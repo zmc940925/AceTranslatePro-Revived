@@ -95,13 +95,34 @@ AceTranslatePro **v1.1.0 GPU 版**的修复改版。
 | `libomp.dll` | **缺失**（目录里只有旧名 `libomp140.x86_64.dll`） | 新增 0.82 MB。缺它时 `ggml-base.dll` 加载失败，一调用推理进程就静默退出，无任何弹窗提示 |
 | `llama-common.dll` | 作者 b10290 | **保留未换**。程序只导入它 3 个符号，新版全部具备 |
 
+### 5. `mtmd.dll` 的导入符号修补（换库后才暴露的连带问题）
+
+换完 `ggml-base.dll` 后，图片 / PDF 的 VLM 路径一加载 `mtmd.dll`（作者的 b10290 构建）就弹：
+
+> 无法定位程序输入点 `ggml_flash_attn_ext_set_prec` 于动态链接库 `mtmd.dll` 上
+
+原因：`mtmd.dll` 从 `ggml-base.dll` 导入两个精度设置函数——
+
+- `ggml_flash_attn_ext_set_prec`
+- `ggml_mul_mat_set_prec`
+
+b13489 把它们合并成了通用的 `ggml_prec_set_acc(tensor, prec)`，内部按 op 类型自动分派（`MUL_MAT` → `op_params[0]`，`FLASH_ATTN_EXT` → `op_params[3]`），旧名字不再导出。语义完全等价。
+
+修法（`patches/fix_mtmd.py`）：**原地改写 `mtmd.dll` 导入表里的两个符号名**为 `ggml_prec_set_acc`。新名字更短，剩余字节用 `\0` 补齐，文件长度、节表、所有 RVA 都不变，属于最小侵入修补。
+
+签名兼容：旧函数是 `void (ggml_tensor *, enum ggml_prec)`，新函数多一个 `bool` 返回值。x64 调用约定下返回值走 `eax`，调用方不读取即无害。
+
+> 这一步不做的话，程序主界面和文本翻译照常可用，但一旦触发图片 / PDF 翻译就会弹窗并中断——很容易误判成模型问题。
+
 ---
 
 ## 三、没有改动的部分
 
-`AceTranslatePro.exe`、六个引擎 DLL（`translator` / `vlm_visual` / `summarizer` / `ocr` / `doclayout` / `asr`）、`DocumentImageProcessor.dll`、`mtmd.dll`、`onnxruntime*`、Qt 全套、`opencv_world480.dll`、`pdfium.dll` —— 全部作者原版，未做任何修改。
+`AceTranslatePro.exe`、六个引擎 DLL（`translator` / `vlm_visual` / `summarizer` / `ocr` / `doclayout` / `asr`）、`DocumentImageProcessor.dll`、`onnxruntime*`、Qt 全套、`opencv_world480.dll`、`pdfium.dll` —— 全部作者原版，未做任何修改。
 
-累计：程序目录 56 个 DLL 中，替换 8 个、新增 22 个、删除 1 个（`ggml-cpu.dll`）。
+`mtmd.dll` 是唯一例外：只改写了导入表里两个符号名的字符串，代码段一行未动（见上文第 5 小节）。
+
+累计：程序目录 56 个 DLL 中，替换 8 个、新增 22 个、删除 1 个（`ggml-cpu.dll`）；另有 1 个（`mtmd.dll`）做了导入表字节修补。
 
 ---
 
@@ -111,6 +132,8 @@ AceTranslatePro **v1.1.0 GPU 版**的修复改版。
 |---|---|
 | 启动与文本翻译（GPU） | 0.49–0.65 s（纯 CPU 约 1.0–4.3 s） |
 | 图片翻译（GPU OCR + 翻译 + 回填） | 0.8–4.1 s，中文渲染位置正确 |
+| 图片翻译（VLM / `mtmd.dll` 路径） | 1.06 s，中文→英文回填位置正确 |
+| 加载 `mtmd.dll` | `LoadLibrary` 成功，全部导入解析通过 |
 | 语音识别（SenseVoice + am.mvn） | 3.9 s 音频 →「你好这是一段语音识别测试」 |
 | 仅保留 `ggml-cpu-x64.dll`（模拟最老 x64 机器） | 正常启动，翻译成功 |
 | 完全移除 `ggml-cuda.dll`（纯 CPU 部署） | 正常启动，翻译成功 |
@@ -179,6 +202,7 @@ AceTranslatePro **v1.1.0 GPU 版**的修复改版。
 | 目标位置 | 从哪来 |
 |---|---|
 | `llama.dll` | 本仓库 `prebuilt/llama-b13489-abi.dll`，改名后覆盖 |
+| `mtmd.dll` | 跑 `patches/fix_mtmd.py` 就地修补。**不改则图片 / PDF 翻译一触发就弹窗** |
 | `ggml.dll` `ggml-base.dll` `ggml-cuda.dll` `ggml-cpu-*.dll`（14 个）`libomp.dll` | 官方 release：`llama-b13489-bin-win-cuda-12.4-x64.zip` |
 | `cudart64_12.dll` `cublas64_12.dll` `cublasLt64_12.dll` | 同上压缩包内的 CUDA 运行库 |
 | `cudnn*_9.dll`（8 个） | NVIDIA cuDNN 9.11.1 for CUDA 12 |
@@ -223,7 +247,8 @@ winget install Microsoft.VisualStudio.2022.BuildTools `
 ├── patches/
 │   ├── patch_ac.py                # 自动打补丁脚本（改名 + 注入兼容层 + 改 CMakeLists）
 │   ├── ac_abi_compat.cpp          # ABI 兼容层实现：b10290 布局 ↔ b13489
-│   └── ac_abi_compat.def          # 9 个旧 C++ 修饰名的导出别名
+│   ├── ac_abi_compat.def          # 9 个旧 C++ 修饰名的导出别名
+│   └── fix_mtmd.py                # 修补 mtmd.dll 的导入符号（自动备份 + 校验）
 ├── scripts/
 │   ├── download_models.ps1        # 一键下载全部模型（镜像 / 续传 / 字节校验）
 │   └── build_llama_ac.ps1         # 一键重建 llama.dll
